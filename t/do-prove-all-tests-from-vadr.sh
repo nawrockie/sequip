@@ -24,6 +24,7 @@ fi
 
 for test in \
     01-iss2-catlist.t \
+    02-shellquote.t \
 ; do
     if [ "$do_teamcity" -eq 1 ]; then
         echo "##teamcity[testStarted name=\"$test\" captureStandardOutput='true']"

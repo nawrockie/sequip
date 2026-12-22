@@ -73,6 +73,39 @@ sub utl_RunCommand {
 }
 
 #################################################################
+# Subroutine: utl_ShellQuote()
+# Incept:     EPN, Tue Dec 22 2026 (w/Claude)
+#
+# Purpose:    Return a string quoted so that a shell command run
+#             by utl_RunCommand() treats it as one literal word.
+#             A string containing only letters, digits and the
+#             characters . _ / - + , : = @ % is returned unchanged,
+#             so commands built from ordinary file names are not
+#             changed. Any other string is returned in single
+#             quotes, with each ' in it written as '\''.
+#
+# Arguments:
+#   $str:  string to quote
+#
+# Returns:    quoted string
+#
+# Dies:       never
+#################################################################
+sub utl_ShellQuote {
+  my $sub_name = "utl_ShellQuote()";
+  my $nargs_expected = 1;
+  if(scalar(@_) != $nargs_expected) { printf STDERR ("ERROR, $sub_name entered with %d != %d input arguments.\n", scalar(@_), $nargs_expected); exit(1); } 
+
+  my ($str) = (@_);
+
+  if($str =~ /^[A-Za-z0-9._\/+,:=@%-]+$/) { 
+    return $str;
+  }
+  $str =~ s/'/'\\''/g;
+  return "'" . $str . "'";
+}
+
+#################################################################
 # Subroutine: utl_ArrayOfHashesToArray()
 # Incept:     EPN, Wed Mar 20 09:07:06 2019
 #
@@ -169,19 +202,19 @@ sub utl_ConcatenateListOfFiles {
   my $cur_nfiles = 0; # current number of files in cat call
   my $i = 0;          # index of file in @{$file_AR}
 
-  my $outfile_len = length($outfile); # length of output file name
+  my $outfile_len = length(utl_ShellQuote($outfile)); # length of (quoted) output file name
   my $cat_cmd = "cat ";
   my $tmp_idx = 1;
   my @tmp_outfile_A = (); # array of temporary files we created to avoid too long of a command
 
   for($i = 0; $i < $tot_nfiles; $i++) { 
-    $cat_cmd .= $file_AR->[$i] . " ";
+    $cat_cmd .= utl_ShellQuote($file_AR->[$i]) . " ";
     $cur_nfiles++;
     if(($cur_nfiles >= 2) && # we're cat'ing at least 2 files
        (length($cat_cmd) + 2 + $outfile_len + 4 + length ($rec_idx) + 1 + length($tmp_idx)) > $nchar_limit) { # length of command exceeds $nchar_limit (2 = length("> "), 4 = length(".rec")), 1 = length(".")
       # finish the cat command and execute it to create a tmp file we'll cat in a recursive call
       $tmp_outfile = $outfile . ".rec" . $rec_idx . "." . $tmp_idx; 
-      $cat_cmd .= "> $tmp_outfile";
+      $cat_cmd .= "> " . utl_ShellQuote($tmp_outfile);
       
       # execute the command
       utl_RunCommand($cat_cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
@@ -195,7 +228,7 @@ sub utl_ConcatenateListOfFiles {
   if(scalar(@tmp_outfile_A) == 0) { 
     # we did not create any temporary files
     # finish the command and execute it
-    $cat_cmd .= "> $outfile";
+    $cat_cmd .= "> " . utl_ShellQuote($outfile);
     utl_RunCommand($cat_cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
   }    
   else { 
@@ -203,7 +236,7 @@ sub utl_ConcatenateListOfFiles {
     # first finish the final tmp file if nec
     if($cur_nfiles > 0) { 
       $tmp_outfile = $outfile . ".rec" . $rec_idx . "." . $tmp_idx; 
-      $cat_cmd .= "> $tmp_outfile";
+      $cat_cmd .= "> " . utl_ShellQuote($tmp_outfile);
       
       # execute the command
       utl_RunCommand($cat_cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
@@ -380,7 +413,7 @@ sub utl_FileRemoveUsingSystemRm {
                 (defined $caller_sub_name) ? "called by $caller_sub_name," : 0), 1, $FH_HR); 
   }
 
-  utl_RunCommand("rm $file", opt_Get("-v", $opt_HHR), 0, $FH_HR);
+  utl_RunCommand("rm " . utl_ShellQuote($file), opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   return;
 }
@@ -1932,7 +1965,7 @@ sub utl_FileRemoveList {
     my $up = $i+100;
     if($up > $nfiles) { $up = $nfiles; }
     for(my $j = $i; $j < $up; $j++) { 
-      $file_list .= " " . $files2remove_AR->[$j];
+      $file_list .= " " . utl_ShellQuote($files2remove_AR->[$j]);
     }
     my $rm_cmd = "rm $file_list"; 
     utl_RunCommand($rm_cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
