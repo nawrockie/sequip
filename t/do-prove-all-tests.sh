@@ -5,6 +5,7 @@ RETVAL=0;
 for test in \
     01-iss2-catlist.t \
     02-shellquote.t \
+    03-shellquote-cmds.t \
 ; do
     prove -v ./$test;
     if [ $? != 0 ]; then
