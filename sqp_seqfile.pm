@@ -775,7 +775,7 @@ sub sqf_BlastDbCreate {
     ofile_FAIL("ERROR in $sub_name, dbtype is $dbtype, expected to be 'prot' or 'nucl'", 1, $FH_HR);
   }
 
-  utl_RunCommand($makeblastdb . " -in $fa_file -dbtype $dbtype > /dev/null", opt_Get("-v", $opt_HHR), 0, $FH_HR);
+  utl_RunCommand(utl_ShellQuote($makeblastdb) . " -in " . utl_ShellQuote($fa_file) . " -dbtype $dbtype > /dev/null", opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   return;
 }
@@ -820,7 +820,7 @@ sub sqf_EslTranslateCdsToFastaFile {
   if((opt_IsUsed("--ttbl", $opt_HHR)) && (opt_Get("--ttbl", $opt_HHR) != 1)) { 
     $c_opt = "-c " . opt_Get("--ttbl", $opt_HHR);
   }
-  my $translate_cmd = "$esl_translate $c_opt -l 3 --watson $cds_fa_file > $tmp1_translate_fa_file";
+  my $translate_cmd = utl_ShellQuote($esl_translate) . " $c_opt -l 3 --watson " . utl_ShellQuote($cds_fa_file) . " > " . utl_ShellQuote($tmp1_translate_fa_file);
   utl_RunCommand($translate_cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   # go through output fasta file and rewrite names, so we can fetch 
@@ -1249,7 +1249,7 @@ sub sqf_EslReformatRun {
     $opt_string = "";
   }
 
-  my $cmd = $esl_reformat . " --informat $in_format $opt_string $out_format $in_file > $out_file";
+  my $cmd = utl_ShellQuote($esl_reformat) . " --informat $in_format $opt_string $out_format " . utl_ShellQuote($in_file) . " > " . utl_ShellQuote($out_file);
   utl_RunCommand($cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   # remove a .ssi file for newly created file if it exists
@@ -1303,7 +1303,7 @@ sub sqf_EslAlimergeListRun {
   if(! defined $opt_string) { 
     $opt_string = "";
   }
-  my $cmd = $esl_alimerge . " --list --outformat $out_format $opt_string $list_file > $out_file";
+  my $cmd = utl_ShellQuote($esl_alimerge) . " --list --outformat $out_format $opt_string " . utl_ShellQuote($list_file) . " > " . utl_ShellQuote($out_file);
   utl_RunCommand($cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   return;

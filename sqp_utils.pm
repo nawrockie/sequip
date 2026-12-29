@@ -2196,13 +2196,14 @@ sub utl_FileMd5 {
   }
 
   my $out_file = utl_RemoveDirPath($file . ".md5sum");
-  utl_RunCommand("md5sum $file > $out_file", opt_Get("-v", $opt_HHR), 0, $FH_HR);
+  utl_RunCommand("md5sum " . utl_ShellQuote($file) . " > " . utl_ShellQuote($out_file), opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   open(MD5, $out_file) || ofile_FileOpenFailure($out_file, $sub_name, $!, "reading", $FH_HR);
   #194625f7c3e2a5129f9880c7e29f63de  wnv.lin2.matpept.in
   my $md5sum = <MD5>;
   chomp $md5sum;
-  if($md5sum =~ /^(\S+)\s+(\S+)$/) { 
+  # md5sum prefixes the line with '\' if the file name contains '\' or a newline
+  if($md5sum =~ /^\\?([0-9a-fA-F]+)\s/) { 
     $md5sum = $1;
   }
   else { 
