@@ -51,7 +51,7 @@ sub sqf_EslSeqstatOptAParse {
 
   my ($seqstat_file, $seq_name_AR, $seq_len_HR, $FH_HR) = @_;
 
-  open(IN, $seqstat_file) || ofile_FileOpenFailure($seqstat_file, $sub_name, $!, "reading", $FH_HR);
+  open(IN, "<", $seqstat_file) || ofile_FileOpenFailure($seqstat_file, $sub_name, $!, "reading", $FH_HR);
 
   my $nread = 0;            # number of sequences read
   my $tot_length = 0;       # summed length of all sequences
@@ -139,7 +139,7 @@ sub sqf_FastaFileRemoveDescriptions {
 
   my $FH_HR = (defined $ofile_info_HHR->{"FH"}) ? $ofile_info_HHR->{"FH"} : undef; # for convenience
 
-  open(IN,       $in_file)  || ofile_FileOpenFailure($in_file,  $sub_name, $!, "reading", $FH_HR);
+  open(IN,       "<", $in_file)  || ofile_FileOpenFailure($in_file,  $sub_name, $!, "reading", $FH_HR);
   open(OUT, ">", $out_file) || ofile_FileOpenFailure($out_file, $sub_name, $!, "writing", $FH_HR);
 
   while(my $line = <IN>) { 
@@ -185,7 +185,7 @@ sub sqf_FeatureTableParse {
 
   my ($infile, $ftr_info_HAHR, $FH_HR) = @_;
 
-  open(IN, $infile) || ofile_FileOpenFailure($infile, $sub_name, $!, "reading", $FH_HR);
+  open(IN, "<", $infile) || ofile_FileOpenFailure($infile, $sub_name, $!, "reading", $FH_HR);
 
   my $long_accver = undef;   # full accession, e.g. ref|NC_000883.2|
   my $acc         = undef;   # accession, e.g. 'NC_000883.2'
@@ -441,7 +441,7 @@ sub sqf_GenbankParse {
   my $ftr_idx   = -1;    # number of features read for current sequence
   my $line      = undef; # a line
 
-  open(IN, $infile) || ofile_FileOpenFailure($infile, $sub_name, $!, "reading", $FH_HR);
+  open(IN, "<", $infile) || ofile_FileOpenFailure($infile, $sub_name, $!, "reading", $FH_HR);
 
   $line = <IN>; 
   while(defined $line) { 
@@ -775,7 +775,7 @@ sub sqf_BlastDbCreate {
     ofile_FAIL("ERROR in $sub_name, dbtype is $dbtype, expected to be 'prot' or 'nucl'", 1, $FH_HR);
   }
 
-  utl_RunCommand($makeblastdb . " -in $fa_file -dbtype $dbtype > /dev/null", opt_Get("-v", $opt_HHR), 0, $FH_HR);
+  utl_RunCommand(utl_ShellQuote($makeblastdb) . " -in " . utl_ShellQuote($fa_file) . " -dbtype $dbtype > /dev/null", opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   return;
 }
@@ -820,11 +820,11 @@ sub sqf_EslTranslateCdsToFastaFile {
   if((opt_IsUsed("--ttbl", $opt_HHR)) && (opt_Get("--ttbl", $opt_HHR) != 1)) { 
     $c_opt = "-c " . opt_Get("--ttbl", $opt_HHR);
   }
-  my $translate_cmd = "$esl_translate $c_opt -l 3 --watson $cds_fa_file > $tmp1_translate_fa_file";
+  my $translate_cmd = utl_ShellQuote($esl_translate) . " $c_opt -l 3 --watson " . utl_ShellQuote($cds_fa_file) . " > " . utl_ShellQuote($tmp1_translate_fa_file);
   utl_RunCommand($translate_cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   # go through output fasta file and rewrite names, so we can fetch 
-  open(IN,       $tmp1_translate_fa_file) || ofile_FileOpenFailure($tmp1_translate_fa_file, $sub_name, $!, "reading", $FH_HR);
+  open(IN,       "<", $tmp1_translate_fa_file) || ofile_FileOpenFailure($tmp1_translate_fa_file, $sub_name, $!, "reading", $FH_HR);
   open(OUT, ">", $tmp2_translate_fa_file) || ofile_FileOpenFailure($tmp2_translate_fa_file, $sub_name, $!, "writing", $FH_HR);
   while(my $line = <IN>) { 
     if($line =~ m/^\>/) { 
@@ -1000,7 +1000,7 @@ sub sqf_FastaFileSplitRandomly {
   my $do_debug = 0;
 
   my $in_FH = undef;
-  open($in_FH, $fa_file) || ofile_FileOpenFailure($fa_file, $sub_name, $!, "reading", $FH_HR);
+  open($in_FH, "<", $fa_file) || ofile_FileOpenFailure($fa_file, $sub_name, $!, "reading", $FH_HR);
   
   if(defined $rng_seed) { srand($rng_seed); }
 
@@ -1249,7 +1249,7 @@ sub sqf_EslReformatRun {
     $opt_string = "";
   }
 
-  my $cmd = $esl_reformat . " --informat $in_format $opt_string $out_format $in_file > $out_file";
+  my $cmd = utl_ShellQuote($esl_reformat) . " --informat $in_format $opt_string $out_format " . utl_ShellQuote($in_file) . " > " . utl_ShellQuote($out_file);
   utl_RunCommand($cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   # remove a .ssi file for newly created file if it exists
@@ -1303,7 +1303,7 @@ sub sqf_EslAlimergeListRun {
   if(! defined $opt_string) { 
     $opt_string = "";
   }
-  my $cmd = $esl_alimerge . " --list --outformat $out_format $opt_string $list_file > $out_file";
+  my $cmd = utl_ShellQuote($esl_alimerge) . " --list --outformat $out_format $opt_string " . utl_ShellQuote($list_file) . " > " . utl_ShellQuote($out_file);
   utl_RunCommand($cmd, opt_Get("-v", $opt_HHR), 0, $FH_HR);
 
   return;
